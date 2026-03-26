@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌿 森之庄园 — 动物森友会</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap');
+
+  :root {
+    --sky: #87CEEB;
+    --grass: #5DBB63;
+    --grass-dark: #4a9e50;
+    --soil: #8B6914;
+    --soil-light: #A0784A;
+    --water: #4FC3F7;
+    --wood: #8B5E3C;
+    --stone: #9E9E9E;
+    --gold: #FFD700;
+    --ui-bg: rgba(255,248,220,0.97);
+    --ui-border: #c8a96e;
+    --text: #3d2b1f;
+    --accent: #ff7043;
+    --green-btn: #66BB6A;
+    --blue-btn: #42A5F5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--sky);
+    overflow: hidden;
+    user-select: none;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ===== GAME CONTAINER ===== */
+  #game-wrapper {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #game-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    cursor: crosshair;
+  }
+
+  /* ===== TOP HUD ===== */
+  #hud {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  .hud-card {
+    background: var(--ui-bg);
+    border: 3px solid var(--ui-border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--text);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.8);
+  }
+
+  .hud-icon { font-size: 20px; }
+  .hud-val { min-width: 28px; text-align: center; }
+
+  /* ===== TOOLBAR ===== */
+  #toolbar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 100;
+    background: var(--ui-bg);
+    border: 3px solid var(--ui-border);
+    border-radius: 24px;
+    padding: 8px 14px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.2);
+  }
+
+  .tool-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    border: 3px solid transparent;
+    background: #f5e6c8;
+    cursor: pointer;
+    font-size: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .tool-btn:hover { transform: translateY(-3px); background: #ffe8a0; }
+  .tool-btn.active {
+    background: #ffe066;
+    border-color: #e6a800;
+    box-shadow: 0 0 0 3px rgba(255,200,0,0.3);
+    transform: translateY(-3px);
+  }
+
+  .tool-label {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  /* ===== SIDE PANEL ===== */
+  #side-panel {
+    position: fixed;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .side-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    border: 3px solid var(--ui-border);
+    background: var(--ui-bg);
+    cursor: pointer;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transition: all 0.15s;
+  }
+  .side-btn:hover { transform: scale(1.1); }
+
+  /* ===== INVENTORY PANEL ===== */
+  #inventory {
+    position: fixed;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--ui-bg);
+    border: 3px solid var(--ui-border);
+    border-radius: 20px;
+    padding: 14px 12px;
+    z-index: 100;
+    min-width: 130px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.15);
+  }
+
+  #inventory h3 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 16px;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 10px;
+    border-bottom: 2px dashed var(--ui-border);
+    padding-bottom: 6px;
+  }
+
+  .inv-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .inv-icon { font-size: 20px; width: 26px; text-align: center; }
+  .inv-count { min-width: 30px; }
+
+  /* ===== TOAST NOTIFICATION ===== */
+  #toast-container {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: rgba(30,20,10,0.88);
+    color: #fff;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 700;
+    animation: toastIn 0.3s ease, toastOut 0.4s ease 1.8s forwards;
+    white-space: nowrap;
+  }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(-10px) scale(0.9); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes toastOut {
+    from { opacity: 1; }
+    to { opacity: 0; transform: translateY(-10px); }
+  }
+
+  /* ===== SHOP MODAL ===== */
+  #shop-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+  }
+  #shop-modal.open { display: flex; }
+
+  .modal-box {
+    background: var(--ui-bg);
+    border: 4px solid var(--ui-border);
+    border-radius: 24px;
+    padding: 24px;
+    min-width: 320px;
+    max-width: 90vw;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    animation: modalPop 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes modalPop {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .modal-box h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 24px;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  .shop-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: #fff8e8;
+    border-radius: 14px;
+    margin-bottom: 8px;
+    border: 2px solid #e8d5a0;
+  }
+
+  .shop-item-info { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .shop-item-icon { font-size: 24px; }
+  .shop-item-name { font-size: 14px; color: var(--text); }
+  .shop-item-price { font-size: 13px; color: #888; }
+
+  .buy-btn {
+    background: var(--green-btn);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 14px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .buy-btn:hover { background: #4CAF50; transform: scale(1.05); }
+
+  .close-btn {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+    background: #ff7043;
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .close-btn:hover { background: #e64a19; }
+
+  /* ===== TITLE SCREEN ===== */
+  #title-screen {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(160deg, #a8e6cf 0%, #7ec8a0 40%, #5dbb63 100%);
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  #title-screen h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(36px, 8vw, 72px);
+    color: #fff;
+    text-shadow: 0 4px 0 rgba(0,0,0,0.15), 0 8px 20px rgba(0,0,0,0.1);
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  #title-screen p {
+    font-size: 16px;
+    color: rgba(255,255,255,0.9);
+    font-weight: 700;
+    text-align: center;
+    max-width: 400px;
+    line-height: 1.6;
+  }
+
+  .start-btn {
+    background: #fff;
+    color: #4a9e50;
+    border: none;
+    border-radius: 50px;
+    padding: 16px 48px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 22px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    transition: all 0.2s;
+    animation: pulse 2s infinite;
+  }
+
+  .start-btn:hover { transform: scale(1.05); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  .title-deco {
+    font-size: 60px;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  /* ===== PROGRESS BAR ===== */
+  .progress-bar-wrap {
+    position: absolute;
+    bottom: -8px;
+    left: 0;
+    width: 100%;
+    height: 6px;
+    background: rgba(0,0,0,0.15);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: #ffe066;
+    border-radius: 3px;
+    transition: width 0.1s;
+  }
+
+  /* ===== WEATHER ===== */
+  #weather-display {
+    position: fixed;
+    top: 12px;
+    right: 16px;
+    font-size: 28px;
+    z-index: 100;
+    animation: float 4s ease-in-out infinite;
+  }
+
+  /* ===== MINI MAP ===== */
+  #minimap {
+    position: fixed;
+    bottom: 100px;
+    right: 16px;
+    width: 100px;
+    height: 80px;
+    background: rgba(255,248,220,0.9);
+    border: 3px solid var(--ui-border);
+    border-radius: 12px;
+    overflow: hidden;
+    z-index: 100;
+  }
+
+  #minimap canvas { width: 100%; height: 100%; }
+
+  /* ===== FARM PLOT MODAL ===== */
+  #farm-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+  }
+  #farm-modal.open { display: flex; }
+
+  .farm-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .farm-cell {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    border: 3px solid #8B6914;
+    background: #A0784A;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 28px;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .farm-cell:hover { transform: scale(1.08); }
+  .farm-cell.empty { background: #c4956a; }
+  .farm-cell.planted { background: #8B6914; }
+  .farm-cell.growing { background: #7a5c10; }
+  .farm-cell.ready { background: #5a8a20; border-color: #3d6b10; animation: readyPulse 1s infinite; }
+
+  @keyframes readyPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(100,200,50,0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(100,200,50,0); }
+  }
+
+  .farm-cell-label {
+    font-size: 9px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.9);
+    margin-top: 2px;
+  }
+
+  .seed-selector {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+
+  .seed-opt {
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 2px solid #c8a96e;
+    background: #fff8e8;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.15s;
+  }
+  .seed-opt.selected { background: #ffe066; border-color: #e6a800; }
+  .seed-opt:hover { background: #ffe8a0; }
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen">
+  <div class="title-deco">🌿</div>
+  <h1>森之庄园</h1>
+  <p>砍树 · 采矿 · 种地 · 建设你的梦想庄园</p>
+  <button class="start-btn" onclick="startGame()">开始游戏 🎮</button>
+  <p style="font-size:13px; opacity:0.7; margin-top:8px;">点击地图上的树木、矿石和农田进行互动</p>
+</div>
+
+<!-- GAME WRAPPER -->
+<div id="game-wrapper">
+  <canvas id="game-canvas"></canvas>
+</div>
+
+<!-- WEATHER -->
+<div id="weather-display">☀️</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-card">
+    <span class="hud-icon">🪙</span>
+    <span class="hud-val" id="hud-gold">0</span>
+  </div>
+  <div class="hud-card">
+    <span class="hud-icon">🪵</span>
+    <span class="hud-val" id="hud-wood">0</span>
+  </div>
+  <div class="hud-card">
+    <span class="hud-icon">🪨</span>
+    <span class="hud-val" id="hud-stone">0</span>
+  </div>
+  <div class="hud-card">
+    <span class="hud-icon">💎</span>
+    <span class="hud-val" id="hud-gem">0</span>
+  </div>
+  <div class="hud-card">
+    <span class="hud-icon">🌾</span>
+    <span class="hud-val" id="hud-crop">0</span>
+  </div>
+</div>
+
+<!-- INVENTORY -->
+<div id="inventory">
+  <h3>🎒 背包</h3>
+  <div class="inv-row"><span class="inv-icon">🪵</span><span>木材</span><span class="inv-count" id="inv-wood">0</span></div>
+  <div class="inv-row"><span class="inv-icon">🪨</span><span>石头</span><span class="inv-count" id="inv-stone">0</span></div>
+  <div class="inv-row"><span class="inv-icon">💎</span><span>宝石</span><span class="inv-count" id="inv-gem">0</span></div>
+  <div class="inv-row"><span class="inv-icon">🌾</span><span>作物</span><span class="inv-count" id="inv-crop">0</span></div>
+  <div class="inv-row"><span class="inv-icon">🌱</span><span>种子</span><span class="inv-count" id="inv-seed">5</span></div>
+  <div class="inv-row"><span class="inv-icon">🪙</span><span>金币</span><span class="inv-count" id="inv-gold">0</span></div>
+  <hr style="border:1px dashed #c8a96e; margin:8px 0;">
+  <div style="text-align:center; font-size:11px; color:#888; font-weight:700;">等级 <span id="inv-level">1</span></div>
+  <div style="background:#e8d5a0; border-radius:6px; height:8px; margin-top:4px; overflow:hidden;">
+    <div id="exp-bar" style="height:100%; background:#66BB6A; width:0%; transition:width 0.3s; border-radius:6px;"></div>
+  </div>
+</div>
+
+<!-- TOOLBAR -->
+<div id="toolbar">
+  <div class="tool-btn active" id="tool-axe" onclick="selectTool('axe')" title="斧头">
+    🪓
+    <span class="tool-label">斧头</span>
+  </div>
+  <div class="tool-btn" id="tool-pickaxe" onclick="selectTool('pickaxe')" title="镐子">
+    ⛏️
+    <span class="tool-label">镐子</span>
+  </div>
+  <div class="tool-btn" id="tool-hoe" onclick="selectTool('hoe')" title="锄头">
+    🌱
+    <span class="tool-label">种地</span>
+  </div>
+  <div class="tool-btn" id="tool-water" onclick="selectTool('water')" title="浇水">
+    💧
+    <span class="tool-label">浇水</span>
+  </div>
+  <div class="tool-btn" id="tool-sell" onclick="openShop()" title="商店">
+    🏪
+    <span class="tool-label">商店</span>
+  </div>
+</div>
+
+<!-- SIDE PANEL -->
+<div id="side-panel">
+  <div class="side-btn" onclick="toggleMinimap()" title="地图">🗺️</div>
+  <div class="side-btn" onclick="changeWeather()" title="天气">🌤️</div>
+  <div class="side-btn" onclick="openFarm()" title="农场">🌾</div>
+</div>
+
+<!-- MINIMAP -->
+<div id="minimap" style="display:none;">
+  <canvas id="minimap-canvas" width="100" height="80"></canvas>
+</div>
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<!-- SHOP MODAL -->
+<div id="shop-modal">
+  <div class="modal-box">
+    <h2>🏪 村庄商店</h2>
+    <div class="shop-item">
+      <div class="shop-item-info">
+        <span class="shop-item-icon">🌱</span>
+        <div>
+          <div class="shop-item-name">种子 x5</div>
+          <div class="shop-item-price">💰 20 金币</div>
+        </div>
+      </div>
+      <button class="buy-btn" onclick="buyItem('seed')">购买</button>
+    </div>
+    <div class="shop-item">
+      <div class="shop-item-info">
+        <span class="shop-item-icon">🪓</span>
+        <div>
+          <div class="shop-item-name">升级斧头</div>
+          <div class="shop-item-price">💰 50 金币 + 🪵 10</div>
+        </div>
+      </div>
+      <button class="buy-btn" onclick="buyItem('axe-upgrade')">升级</button>
+    </div>
+    <div class="shop-item">
+      <div class="shop-item-info">
+        <span class="shop-item-icon">⛏️</span>
+        <div>
+          <div class="shop-item-name">升级镐子</div>
+          <div class="shop-item-price">💰 50 金币 + 🪨 10</div>
+        </div>
+      </div>
+      <button class="buy-btn" onclick="buyItem('pick-upgrade')">升级</button>
+    </div>
+    <div class="shop-item">
+      <div class="shop-item-info">
+        <span class="shop-item-icon">🪵</span>
+        <div>
+          <div class="shop-item-name">出售木材 (x1)</div>
+          <div class="shop-item-price">获得 💰 5 金币</div>
+        </div>
+      </div>
+      <button class="buy-btn" onclick="sellItem('wood')" style="background:#FF7043;">出售</button>
+    </div>
+    <div class="shop-item">
+      <div class="shop-item-info">
+        <span class="shop-item-icon">🪨</span>
+        <div>
+          <div class="shop-item-name">出售石头 (x1)</div>
+          <div class="shop-item-price">获得 💰 3 金币</div>
+        </div>
+      </div>
+      <button class="buy-btn" onclick="sellItem('stone')" style="background:#FF7043;">出售</button>
+    </div>
+    <div class="shop-item">
+      <div class="shop-item-info">
+        <span class="shop-item-icon">💎</span>
+        <div>
+          <div class="shop-item-name">出售宝石 (x1)</div>
+          <div class="shop-item-price">获得 💰 25 金币</div>
+        </div>
+      </div>
+      <button class="buy-btn" onclick="sellItem('gem')" style="background:#FF7043;">出售</button>
+    </div>
+    <div class="shop-item">
+      <div class="shop-item-info">
+        <span class="shop-item-icon">🌾</span>
+        <div>
+          <div class="shop-item-name">出售作物 (x1)</div>
+          <div class="shop-item-price">获得 💰 8 金币</div>
+        </div>
+      </div>
+      <button class="buy-btn" onclick="sellItem('crop')" style="background:#FF7043;">出售</button>
+    </div>
+    <button class="close-btn" onclick="closeShop()">关闭商店</button>
+  </div>
+</div>
+
+<!-- FARM MODAL -->
+<div id="farm-modal">
+  <div class="modal-box">
+    <h2>🌾 我的农场</h2>
+    <div class="seed-selector">
+      <div class="seed-opt selected" id="seed-wheat" onclick="selectSeed('wheat')">🌾 小麦</div>
+      <div class="seed-opt" id="seed-carrot" onclick="selectSeed('carrot')">🥕 胡萝卜</div>
+      <div class="seed-opt" id="seed-corn" onclick="selectSeed('corn')">🌽 玉米</div>
+      <div class="seed-opt" id="seed-tomato" onclick="selectSeed('tomato')">🍅 番茄</div>
+    </div>
+    <div class="farm-grid" id="farm-grid"></div>
+    <p style="font-size:12px; color:#888; text-align:center; margin-bottom:8px;">点击空地播种 → 浇水 → 等待收获</p>
+    <button class="close-btn" onclick="closeFarm()">关闭农场</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  GAME STATE
+// ============================================================
+const state = {
+  gold: 0, wood: 0, stone: 0, gem: 0, crop: 0, seed: 5,
+  level: 1, exp: 0, expNeeded: 100,
+  axeLevel: 1, pickLevel: 1,
+  currentTool: 'axe',
+  selectedSeed: 'wheat',
+  weather: 'sunny',
+  camera: { x: 0, y: 0 },
+  particles: [],
+  floatingTexts: [],
+};
+
+// ============================================================
+//  CANVAS SETUP
+// ============================================================
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ============================================================
+//  MAP GENERATION
+// ============================================================
+const TILE = 64;
+const MAP_W = 30, MAP_H = 22;
+
+// Tile types: 0=grass, 1=tree, 2=rock, 3=water, 4=path, 5=farm, 6=house, 7=flower
+const map = [];
+const objects = []; // { type, x, y, hp, maxHp, state, timer, crop }
+
+function generateMap() {
+  // Initialize grass
+  for (let y = 0; y < MAP_H; y++) {
+    map[y] = [];
+    for (let x = 0; x < MAP_W; x++) {
+      map[y][x] = 0;
+    }
+  }
+
+  // Water river
+  for (let x = 5; x < 9; x++) {
+    for (let y = 0; y < MAP_H; y++) {
+      map[y][x] = 3;
+    }
+  }
+  // Widen river slightly
+  for (let y = 0; y < MAP_H; y++) {
+    if (Math.random() < 0.3) map[y][5] = 3;
+    if (Math.random() < 0.3) map[y][8] = 3;
+  }
+
+  // Path
+  for (let x = 0; x < MAP_W; x++) {
+    map[10][x] = 4;
+    map[11][x] = 4;
+  }
+  for (let y = 0; y < MAP_H; y++) {
+    map[y][14] = 4;
+    map[y][15] = 4;
+  }
+
+  // Farm area (bottom right)
+  for (let y = 14; y < 20; y++) {
+    for (let x = 17; x < 27; x++) {
+      map[y][x] = 5;
+    }
+  }
+
+  // House area
+  for (let y = 2; y < 8; y++) {
+    for (let x = 16; x < 22; x++) {
+      map[y][x] = 6;
+    }
+  }
+
+  // Flowers scattered
+  const flowerSpots = [[3,3],[4,5],[2,8],[12,3],[13,5],[20,3],[22,5],[25,8],[27,3]];
+  flowerSpots.forEach(([x,y]) => { if (map[y] && map[y][x] === 0) map[y][x] = 7; });
+
+  // Place trees (left forest area)
+  const treePositions = [
+    [1,1],[2,2],[1,4],[3,1],[2,5],[1,7],[3,6],[2,9],[1,12],[3,13],[2,15],[1,17],[3,18],[2,20],
+    [10,1],[11,2],[12,1],[10,4],[11,5],[12,3],[10,7],[11,8],[12,6],[10,12],[11,13],[12,14],
+    [10,16],[11,17],[12,18],[10,20],[11,21],
+    [20,1],[21,2],[22,1],[23,3],[24,2],[25,1],[26,3],[27,2],[28,1],[29,3],
+    [20,12],[21,13],[22,12],[23,14],[24,13],[25,12],[26,14],[27,13],[28,12],
+  ];
+  treePositions.forEach(([x,y]) => {
+    if (map[y] && map[y][x] === 0) {
+      objects.push({ type:'tree', x, y, hp:3, maxHp:3, state:'alive', timer:0 });
+    }
+  });
+
+  // Place rocks
+  const rockPositions = [
+    [9,2],[9,5],[9,8],[9,14],[9,17],[9,20],
+    [16,1],[16,3],[16,5],[16,7],[16,12],[16,14],[16,16],[16,18],[16,20],
+    [24,6],[25,7],[26,6],[27,7],[28,6],[29,7],
+    [18,9],[19,9],[20,9],[21,9],[22,9],
+  ];
+  rockPositions.forEach(([x,y]) => {
+    if (map[y] && map[y][x] === 0) {
+      const isGem = Math.random() < 0.15;
+      objects.push({ type: isGem ? 'gem-rock' : 'rock', x, y, hp:4, maxHp:4, state:'alive', timer:0 });
+    }
+  });
+
+  // Farm plots
+  for (let fy = 14; fy < 20; fy++) {
+    for (let fx = 17; fx < 27; fx++) {
+      if ((fx + fy) % 2 === 0) {
+        objects.push({ type:'farm', x:fx, y:fy, state:'empty', timer:0, crop:null, water:false });
+      }
+    }
+  }
+}
+
+generateMap();
+
+// Camera starts centered
+state.camera.x = (MAP_W * TILE / 2) - W / 2;
+state.camera.y = (MAP_H * TILE / 2) - H / 2;
+
+// ============================================================
+//  DRAWING
+// ============================================================
+const COLORS = {
+  grass: ['#6abf69','#5dbb63','#52a857','#66c266','#5ab55a'],
+  grassDark: '#4a9e50',
+  water: '#4FC3F7',
+  waterDark: '#29B6F6',
+  path: '#d4b483',
+  pathDark: '#c4a070',
+  farm: '#8B6914',
+  farmDark: '#7a5c10',
+  house: '#f5e6c8',
+  houseDark: '#e8d5a0',
+};
+
+function drawTile(x, y, type) {
+  const px = x * TILE - state.camera.x;
+  const py = y * TILE - state.camera.y;
+  if (px < -TILE || py < -TILE || px > W + TILE || py > H + TILE) return;
+
+  const seed = x * 7 + y * 13;
+  const variant = seed % 5;
+
+  switch(type) {
+    case 0: // grass
+      ctx.fillStyle = COLORS.grass[variant];
+      ctx.fillRect(px, py, TILE, TILE);
+      // Grass detail
+      if (variant < 2) {
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillRect(px+2, py+2, TILE-4, TILE-4);
+      }
+      break;
+    case 3: // water
+      const wAnim = Math.sin(Date.now()/800 + x*0.5 + y*0.3) * 3;
+      ctx.fillStyle = COLORS.water;
+      ctx.fillRect(px, py, TILE, TILE);
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
+      ctx.fillRect(px+4+wAnim, py+8, TILE-20, 4);
+      ctx.fillRect(px+10-wAnim, py+22, TILE-24, 3);
+      ctx.fillRect(px+6+wAnim, py+36, TILE-18, 4);
+      ctx.fillRect(px+12-wAnim, py+50, TILE-22, 3);
+      break;
+    case 4: // path
+      ctx.fillStyle = COLORS.path;
+      ctx.fillRect(px, py, TILE, TILE);
+      ctx.fillStyle = COLORS.pathDark;
+      ctx.fillRect(px, py, TILE, 2);
+      ctx.fillRect(px, py+TILE-2, TILE, 2);
+      break;
+    case 5: // farm
+      ctx.fillStyle = COLORS.farm;
+      ctx.fillRect(px, py, TILE, TILE);
+      // Furrow lines
+      ctx.strokeStyle = COLORS.farmDark;
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(px+4, py+8+i*14);
+        ctx.lineTo(px+TILE-4, py+8+i*14);
+        ctx.stroke();
+      }
+      break;
+    case 6: // house area
+      ctx.fillStyle = COLORS.house;
+      ctx.fillRect(px, py, TILE, TILE);
+      break;
+    case 7: // flower
+      ctx.fillStyle = COLORS.grass[variant];
+      ctx.fillRect(px, py, TILE, TILE);
+      break;
+  }
+}
+
+function drawObject(obj) {
+  const px = obj.x * TILE - state.camera.x;
+  const py = obj.y * TILE - state.camera.y;
+  if (px < -TILE*2 || py < -TILE*2 || px > W + TILE*2 || py > H + TILE*2) return;
+
+  if (obj.state === 'dead') return;
+
+  const hpRatio = obj.hp / obj.maxHp;
+  const shake = obj.shakeTimer > 0 ? Math.sin(obj.shakeTimer * 30) * 4 : 0;
+
+  ctx.save();
+  ctx.translate(px + TILE/2 + shake, py + TILE/2);
+
+  if (obj.type === 'tree') {
+    if (obj.state === 'stump') {
+      // Stump
+      ctx.fillStyle = '#8B5E3C';
+      ctx.beginPath();
+      ctx.ellipse(0, 16, 18, 10, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#a0724a';
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 14, 8, 0, 0, Math.PI*2);
+      ctx.fill();
+    } else {
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.beginPath();
+      ctx.ellipse(0, 22, 22, 10, 0, 0, Math.PI*2);
+      ctx.fill();
+      // Trunk
+      ctx.fillStyle = '#8B5E3C';
+      ctx.fillRect(-6, 4, 12, 20);
+      // Canopy layers
+      const greenShade = hpRatio > 0.6 ? '#4CAF50' : hpRatio > 0.3 ? '#8BC34A' : '#CDDC39';
+      const greenDark = hpRatio > 0.6 ? '#388E3C' : hpRatio > 0.3 ? '#689F38' : '#AFB42B';
+      ctx.fillStyle = greenDark;
+      ctx.beginPath();
+      ctx.arc(0, -8, 26, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = greenShade;
+      ctx.beginPath();
+      ctx.arc(-4, -14, 22, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#66BB6A';
+      ctx.beginPath();
+      ctx.arc(4, -18, 16, 0, Math.PI*2);
+      ctx.fill();
+      // Highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
+      ctx.beginPath();
+      ctx.arc(-6, -22, 8, 0, Math.PI*2);
+      ctx.fill();
+    }
+  } else if (obj.type === 'rock' || obj.type === 'gem-rock') {
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.beginPath();
+    ctx.ellipse(0, 20, 24, 10, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    if (obj.type === 'gem-rock') {
+      ctx.fillStyle = hpRatio > 0.5 ? '#7E57C2' : '#9575CD';
+    } else {
+      ctx.fillStyle = hpRatio > 0.5 ? '#757575' : '#9E9E9E';
+    }
+    // Main rock shape
+    ctx.beginPath();
+    ctx.moveTo(-20, 16);
+    ctx.bezierCurveTo(-24, 0, -16, -18, 0, -20);
+    ctx.bezierCurveTo(16, -18, 24, 0, 20, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Highlight
+    ctx.fillStyle = obj.type === 'gem-rock' ? 'rgba(200,180,255,0.4)' : 'rgba(255,255,255,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(-6, -8, 8, 5, -0.5, 0, Math.PI*2);
+    ctx.fill();
+
+    if (obj.type === 'gem-rock') {
+      // Gem sparkle
+      ctx.fillStyle = '#E040FB';
+      ctx.beginPath();
+      ctx.arc(6, -4, 4, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath();
+      ctx.arc(7, -5, 2, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    // Cracks when damaged
+    if (hpRatio < 0.7) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-4, -10); ctx.lineTo(2, 2); ctx.lineTo(-2, 8);
+      ctx.stroke();
+    }
+  } else if (obj.type === 'farm') {
+    // Farm plot drawn separately
+  } else if (obj.type === 'flower') {
+    const colors = ['#FF5252','#FF4081','#FFEB3B','#FF9800','#E040FB'];
+    const fc = colors[(obj.x * 3 + obj.y * 7) % colors.length];
+    ctx.fillStyle = '#66BB6A';
+    ctx.fillRect(-2, 0, 4, 16);
+    ctx.fillStyle = fc;
+    ctx.beginPath();
+    ctx.arc(0, -4, 8, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#FFEB3B';
+    ctx.beginPath();
+    ctx.arc(0, -4, 4, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // HP bar
+  if (obj.hp < obj.maxHp && obj.hp > 0 && (obj.type === 'tree' || obj.type === 'rock' || obj.type === 'gem-rock')) {
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(-20, 26, 40, 6);
+    ctx.fillStyle = hpRatio > 0.5 ? '#66BB6A' : hpRatio > 0.25 ? '#FFA726' : '#EF5350';
+    ctx.fillRect(-20, 26, 40 * hpRatio, 6);
+  }
+
+  ctx.restore();
+}
+
+function drawFarmPlot(obj) {
+  const px = obj.x * TILE - state.camera.x;
+  const py = obj.y * TILE - state.camera.y;
+  if (px < -TILE || py < -TILE || px > W + TILE || py > H + TILE) return;
+
+  ctx.save();
+  ctx.translate(px + TILE/2, py + TILE/2);
+
+  if (obj.state === 'empty') {
+    // Empty plot indicator
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-28, -28, 56, 56);
+  } else if (obj.state === 'planted') {
+    // Seed just planted
+    ctx.fillStyle = '#A5D6A7';
+    ctx.beginPath();
+    ctx.arc(0, 4, 5, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#66BB6A';
+    ctx.fillRect(-2, -8, 4, 12);
+  } else if (obj.state === 'growing') {
+    const progress = 1 - (obj.timer / 15000);
+    const cropEmojis = { wheat:'🌾', carrot:'🥕', corn:'🌽', tomato:'🍅' };
+    const size = 12 + progress * 16;
+    ctx.font = `${size}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 0.6 + progress * 0.4;
+    ctx.fillText(cropEmojis[obj.crop] || '🌱', 0, 0);
+    // Water indicator
+    if (obj.water) {
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = '#4FC3F7';
+      ctx.beginPath();
+      ctx.arc(14, -14, 5, 0, Math.PI*2);
+      ctx.fill();
+    }
+  } else if (obj.state === 'ready') {
+    const cropEmojis = { wheat:'🌾', carrot:'🥕', corn:'🌽', tomato:'🍅' };
+    ctx.font = '28px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const bounce = Math.sin(Date.now()/400) * 3;
+    ctx.fillText(cropEmojis[obj.crop] || '🌾', 0, bounce);
+    // Ready glow
+    ctx.strokeStyle = 'rgba(100,220,50,0.6)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-28, -28, 56, 56);
+  }
+
+  ctx.restore();
+}
+
+function drawHouse() {
+  const hx = 17 * TILE - state.camera.x;
+  const hy = 2 * TILE - state.camera.y;
+  if (hx < -200 || hy < -200 || hx > W + 200 || hy > H + 200) return;
+
+  ctx.save();
+  ctx.translate(hx + TILE*2.5, hy + TILE*2.5);
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.1)';
+  ctx.beginPath();
+  ctx.ellipse(0, 80, 90, 30, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // House body
+  ctx.fillStyle = '#FFECB3';
+  ctx.fillRect(-70, -20, 140, 100);
+
+  // Roof
+  ctx.fillStyle = '#EF5350';
+  ctx.beginPath();
+  ctx.moveTo(-80, -20);
+  ctx.lineTo(0, -90);
+  ctx.lineTo(80, -20);
+  ctx.closePath();
+  ctx.fill();
+
+  // Roof detail
+  ctx.fillStyle = '#C62828';
+  ctx.beginPath();
+  ctx.moveTo(-80, -20);
+  ctx.lineTo(0, -90);
+  ctx.lineTo(0, -20);
+  ctx.closePath();
+  ctx.fill();
+
+  // Door
+  ctx.fillStyle = '#8D6E63';
+  ctx.fillRect(-18, 30, 36, 50);
+  ctx.fillStyle = '#6D4C41';
+  ctx.beginPath();
+  ctx.arc(0, 30, 18, Math.PI, 0);
+  ctx.fill();
+  // Door knob
+  ctx.fillStyle = '#FFD700';
+  ctx.beginPath();
+  ctx.arc(10, 56, 4, 0, Math.PI*2);
+  ctx.fill();
+
+  // Windows
+  ctx.fillStyle = '#B3E5FC';
+  ctx.fillRect(-60, -10, 30, 30);
+  ctx.fillRect(30, -10, 30, 30);
+  // Window cross
+  ctx.strokeStyle = '#FFECB3';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-45, -10); ctx.lineTo(-45, 20);
+  ctx.moveTo(-60, 5); ctx.lineTo(-30, 5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(45, -10); ctx.lineTo(45, 20);
+  ctx.moveTo(30, 5); ctx.lineTo(60, 5);
+  ctx.stroke();
+
+  // Chimney
+  ctx.fillStyle = '#8D6E63';
+  ctx.fillRect(30, -80, 20, 50);
+  // Smoke
+  for (let i = 0; i < 3; i++) {
+    const t = (Date.now()/1000 + i*0.5) % 2;
+    ctx.globalAlpha = Math.max(0, 0.5 - t*0.25);
+    ctx.fillStyle = '#BDBDBD';
+    ctx.beginPath();
+    ctx.arc(40 + Math.sin(t*2)*8, -80 - t*20, 6 + t*4, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Sign
+  ctx.fillStyle = '#8D6E63';
+  ctx.fillRect(-30, 82, 60, 20);
+  ctx.fillStyle = '#FFECB3';
+  ctx.font = 'bold 11px Nunito';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('我的小屋', 0, 92);
+
+  ctx.restore();
+}
+
+function drawPlayer() {
+  const px = W/2;
+  const py = H/2;
+
+  ctx.save();
+  ctx.translate(px, py);
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.15)';
+  ctx.beginPath();
+  ctx.ellipse(0, 20, 14, 6, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle = '#4CAF50';
+  ctx.fillRect(-10, -4, 20, 22);
+
+  // Head
+  ctx.fillStyle = '#FFCC80';
+  ctx.beginPath();
+  ctx.arc(0, -14, 14, 0, Math.PI*2);
+  ctx.fill();
+
+  // Hat
+  ctx.fillStyle = '#795548';
+  ctx.fillRect(-14, -22, 28, 6);
+  ctx.fillRect(-10, -34, 20, 14);
+
+  // Eyes
+  ctx.fillStyle = '#333';
+  ctx.beginPath();
+  ctx.arc(-5, -16, 2.5, 0, Math.PI*2);
+  ctx.arc(5, -16, 2.5, 0, Math.PI*2);
+  ctx.fill();
+
+  // Smile
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, -12, 5, 0.2, Math.PI-0.2);
+  ctx.stroke();
+
+  // Tool indicator
+  const toolEmojis = { axe:'🪓', pickaxe:'⛏️', hoe:'🌱', water:'💧' };
+  ctx.font = '16px serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(toolEmojis[state.currentTool] || '🪓', 18, -8);
+
+  ctx.restore();
+}
+
+function drawParticles() {
+  state.particles = state.particles.filter(p => p.life > 0);
+  state.particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x - state.camera.x, p.y - state.camera.y, p.size, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.15;
+    p.life--;
+  });
+}
+
+function drawFloatingTexts() {
+  state.floatingTexts = state.floatingTexts.filter(t => t.life > 0);
+  state.floatingTexts.forEach(t => {
+    ctx.save();
+    ctx.globalAlpha = t.life / t.maxLife;
+    ctx.font = `bold ${t.size}px Nunito`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = t.color;
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(t.text, t.x - state.camera.x, t.y - state.camera.y);
+    ctx.fillText(t.text, t.x - state.camera.x, t.y - state.camera.y);
+    ctx.restore();
+    t.y -= 1.2;
+    t.life--;
+  });
+}
+
+function drawWeatherEffects() {
+  if (state.weather === 'rain') {
+    ctx.fillStyle = 'rgba(100,150,255,0.08)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(150,200,255,0.4)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 80; i++) {
+      const rx = (Math.random() * W);
+      const ry = (Math.random() * H);
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 2, ry + 12);
+      ctx.stroke();
+    }
+  } else if (state.weather === 'snow') {
+    ctx.fillStyle = 'rgba(200,220,255,0.06)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    for (let i = 0; i < 40; i++) {
+      const sx = (Math.random() * W);
+      const sy = (Math.random() * H);
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.random()*3+1, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+}
+
+// ============================================================
+//  MAIN RENDER LOOP
+// ============================================================
+function render() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Sky gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  if (state.weather === 'rain') {
+    skyGrad.addColorStop(0, '#546E7A');
+    skyGrad.addColorStop(1, '#78909C');
+  } else if (state.weather === 'snow') {
+    skyGrad.addColorStop(0, '#B0BEC5');
+    skyGrad.addColorStop(1, '#CFD8DC');
+  } else {
+    skyGrad.addColorStop(0, '#87CEEB');
+    skyGrad.addColorStop(1, '#B3E5FC');
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Draw tiles
+  const startX = Math.max(0, Math.floor(state.camera.x / TILE));
+  const startY = Math.max(0, Math.floor(state.camera.y / TILE));
+  const endX = Math.min(MAP_W, Math.ceil((state.camera.x + W) / TILE) + 1);
+  const endY = Math.min(MAP_H, Math.ceil((state.camera.y + H) / TILE) + 1);
+
+  for (let y = startY; y < endY; y++) {
+    for (let x = startX; x < endX; x++) {
+      drawTile(x, y, map[y][x]);
+    }
+  }
+
+  // Draw flowers on flower tiles
+  for (let y = startY; y < endY; y++) {
+    for (let x = startX; x < endX; x++) {
+      if (map[y][x] === 7) {
+        const px = x * TILE - state.camera.x + TILE/2;
+        const py = y * TILE - state.camera.y + TILE/2;
+        const colors = ['#FF5252','#FF4081','#FFEB3B','#FF9800','#E040FB'];
+        const fc = colors[(x * 3 + y * 7) % colors.length];
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.fillStyle = '#66BB6A';
+        ctx.fillRect(-2, 0, 4, 14);
+        ctx.fillStyle = fc;
+        ctx.beginPath();
+        ctx.arc(0, -4, 7, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#FFEB3B';
+        ctx.beginPath();
+        ctx.arc(0, -4, 3, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  // Draw house
+  drawHouse();
+
+  // Draw farm plots
+  objects.filter(o => o.type === 'farm').forEach(drawFarmPlot);
+
+  // Draw objects (trees, rocks)
+  objects.filter(o => o.type !== 'farm').sort((a,b) => a.y - b.y).forEach(drawObject);
+
+  // Draw player
+  drawPlayer();
+
+  // Particles & floating texts
+  drawParticles();
+  drawFloatingTexts();
+
+  // Weather overlay
+  drawWeatherEffects();
+
+  // Update shakeTimers
+  objects.forEach(o => {
+    if (o.shakeTimer > 0) o.shakeTimer -= 0.1;
+  });
+
+  requestAnimationFrame(render);
+}
+
+// ============================================================
+//  CAMERA / MOVEMENT
+// ============================================================
+const keys = {};
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+const SPEED = 4;
+function updateCamera() {
+  if (keys['ArrowLeft'] || keys['a'] || keys['A']) state.camera.x -= SPEED;
+  if (keys['ArrowRight'] || keys['d'] || keys['D']) state.camera.x += SPEED;
+  if (keys['ArrowUp'] || keys['w'] || keys['W']) state.camera.y -= SPEED;
+  if (keys['ArrowDown'] || keys['s'] || keys['S']) state.camera.y += SPEED;
+
+  // Clamp camera
+  state.camera.x = Math.max(0, Math.min(MAP_W * TILE - W, state.camera.x));
+  state.camera.y = Math.max(0, Math.min(MAP_H * TILE - H, state.camera.y));
+
+  requestAnimationFrame(updateCamera);
+}
+
+// Touch/drag camera
+let dragStart = null;
+let dragCam = null;
+let isDragging = false;
+
+canvas.addEventListener('mousedown', e => {
+  dragStart = { x: e.clientX, y: e.clientY };
+  dragCam = { x: state.camera.x, y: state.camera.y };
+  isDragging = false;
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (!dragStart) return;
+  const dx = e.clientX - dragStart.x;
+  const dy = e.clientY - dragStart.y;
+  if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+    isDragging = true;
+    state.camera.x = Math.max(0, Math.min(MAP_W * TILE - W, dragCam.x - dx));
+    state.camera.y = Math.max(0, Math.min(MAP_H * TILE - H, dragCam.y - dy));
+  }
+});
+
+canvas.addEventListener('mouseup', e => {
+  if (!isDragging) {
+    handleClick(e.clientX, e.clientY);
+  }
+  dragStart = null;
+  isDragging = false;
+});
+
+// Touch support
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  dragStart = { x: t.clientX, y: t.clientY };
+  dragCam = { x: state.camera.x, y: state.camera.y };
+  isDragging = false;
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!dragStart) return;
+  const t = e.touches[0];
+  const dx = t.clientX - dragStart.x;
+  const dy = t.clientY - dragStart.y;
+  if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+    isDragging = true;
+    state.camera.x = Math.max(0, Math.min(MAP_W * TILE - W, dragCam.x - dx));
+    state.camera.y = Math.max(0, Math.min(MAP_H * TILE - H, dragCam.y - dy));
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (!isDragging && e.changedTouches.length > 0) {
+    const t = e.changedTouches[0];
+    handleClick(t.clientX, t.clientY);
+  }
+  dragStart = null;
+  isDragging = false;
+}, { passive: false });
+
+// ============================================================
+//  CLICK HANDLING
+// ============================================================
+function handleClick(cx, cy) {
+  // World coordinates
+  const wx = cx + state.camera.x;
+  const wy = cy + state.camera.y;
+  const tx = Math.floor(wx / TILE);
+  const ty = Math.floor(wy / TILE);
+
+  // Find object at tile
+  const obj = objects.find(o => o.x === tx && o.y === ty && o.state !== 'dead');
+
+  if (obj) {
+    if (obj.type === 'tree' && state.currentTool === 'axe') {
+      chopTree(obj, cx, cy);
+    } else if ((obj.type === 'rock' || obj.type === 'gem-rock') && state.currentTool === 'pickaxe') {
+      mineRock(obj, cx, cy);
+    } else if (obj.type === 'farm') {
+      handleFarm(obj, cx, cy);
+    } else {
+      showToast('⚠️ 需要正确的工具！');
+    }
+  } else {
+    // Check tile type
+    const tileType = map[ty] && map[ty][tx];
+    if (tileType === 5 && state.currentTool === 'hoe') {
+      // Find or create farm plot
+      showToast('💡 打开农场面板种地！');
+    }
+  }
+}
+
+function chopTree(obj, cx, cy) {
+  const damage = state.axeLevel;
+  obj.hp -= damage;
+  obj.shakeTimer = 1;
+
+  spawnParticles(obj.x * TILE + TILE/2, obj.y * TILE + TILE/2, '#66BB6A', 6);
+  spawnParticles(obj.x * TILE + TILE/2, obj.y * TILE + TILE/2, '#8B5E3C', 3);
+
+  if (obj.hp <= 0) {
+    obj.hp = 0;
+    obj.state = 'stump';
+    const woodGain = 2 + state.axeLevel;
+    state.wood += woodGain;
+    addExp(15);
+    spawnFloatingText(obj.x * TILE + TILE/2, obj.y * TILE, `+${woodGain}🪵`, '#8B5E3C', 22);
+    showToast(`🪵 获得 ${woodGain} 木材！`);
+    updateHUD();
+
+    // Respawn tree after delay
+    setTimeout(() => {
+      obj.hp = obj.maxHp;
+      obj.state = 'alive';
+    }, 30000 + Math.random() * 30000);
+  } else {
+    spawnFloatingText(obj.x * TILE + TILE/2, obj.y * TILE, `🪓 -${damage}`, '#ff7043', 18);
+  }
+  updateHUD();
+}
+
+function mineRock(obj, cx, cy) {
+  const damage = state.pickLevel;
+  obj.hp -= damage;
+  obj.shakeTimer = 1;
+
+  spawnParticles(obj.x * TILE + TILE/2, obj.y * TILE + TILE/2, '#9E9E9E', 5);
+  spawnParticles(obj.x * TILE + TILE/2, obj.y * TILE + TILE/2, '#FFEB3B', 2);
+
+  if (obj.hp <= 0) {
+    obj.hp = 0;
+    obj.state = 'dead';
+
+    if (obj.type === 'gem-rock') {
+      const gemGain = 1;
+      state.gem += gemGain;
+      addExp(30);
+      spawnFloatingText(obj.x * TILE + TILE/2, obj.y * TILE, `+${gemGain}💎`, '#9C27B0', 24);
+      showToast(`💎 发现宝石！获得 ${gemGain} 宝石！`);
+    } else {
+      const stoneGain = 2 + state.pickLevel;
+      state.stone += stoneGain;
+      addExp(10);
+      spawnFloatingText(obj.x * TILE + TILE/2, obj.y * TILE, `+${stoneGain}🪨`, '#757575', 22);
+      showToast(`🪨 获得 ${stoneGain} 石头！`);
+    }
+
+    // Respawn
+    setTimeout(() => {
+      obj.hp = obj.maxHp;
+      obj.state = 'alive';
+    }, 45000 + Math.random() * 45000);
+  } else {
+    spawnFloatingText(obj.x * TILE + TILE/2, obj.y * TILE, `⛏️ -${damage}`, '#ff7043', 18);
+  }
+  updateHUD();
+}
+
+function handleFarm(obj, cx, cy) {
+  if (state.currentTool === 'hoe' && obj.state === 'empty') {
+    if (state.seed <= 0) {
+      showToast('❌ 没有种子了！去商店购买。');
+      return;
+    }
+    obj.state = 'planted';
+    obj.crop = state.selectedSeed;
+    obj.water = false;
+    state.seed--;
+    spawnFloatingText(obj.x * TILE + TILE/2, obj.y * TILE, '🌱 播种！', '#66BB6A', 18);
+    showToast(`🌱 种下了 ${getCropName(obj.crop)}！记得浇水。`);
+    updateHUD();
+
+    // Start growing timer
+    obj.timer = 15000;
+    const growInterval = setInterval(() => {
+      if (obj.state === 'planted' || obj.state === 'growing') {
+        obj.state = 'growing';
+        obj.timer -= 500;
+        if (obj.timer <= 0) {
+          obj.state = 'ready';
+          showToast(`🎉 ${getCropName(obj.crop)} 成熟了！快去收获！`);
+          clearInterval(growInterval);
+        }
+      } else {
+        clearInterval(growInterval);
+      }
+    }, 500);
+
+  } else if (state.currentTool === 'water' && (obj.state === 'planted' || obj.state === 'growing')) {
+    if (!obj.water) {
+      obj.water = true;
+      obj.timer = Math.max(0, obj.timer - 5000); // Speed up growth
+      spawnFloatingText(obj.x * TILE + TILE/2, obj.y * TILE, '💧 浇水！', '#4FC3F7', 18);
+      showToast('💧 浇水完成！生长加速！');
+    } else {
+      showToast('💧 已经浇过水了！');
+    }
+  } else if (obj.state === 'ready') {
+    // Harvest
+    const cropGain = 1 + Math.floor(Math.random() * 3);
+    state.crop += cropGain;
+    addExp(20);
+    spawnFloatingText(obj.x * TILE + TILE/2, obj.y * TILE, `+${cropGain}🌾`, '#66BB6A', 22);
+    spawnParticles(obj.x * TILE + TILE/2, obj.y * TILE + TILE/2, '#66BB6A', 8);
+    showToast(`🌾 收获了 ${cropGain} 个 ${getCropName(obj.crop)}！`);
+    obj.state = 'empty';
+    obj.crop = null;
+    obj.water = false;
+    updateHUD();
+  } else {
+    showToast('💡 用锄头播种，用水壶浇水，点击收获！');
+  }
+}
+
+function getCropName(crop) {
+  const names = { wheat:'小麦', carrot:'胡萝卜', corn:'玉米', tomato:'番茄' };
+  return names[crop] || crop;
+}
+
+// ============================================================
+//  PARTICLES & FLOATING TEXT
+// ============================================================
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    state.particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 5,
+      vy: (Math.random() - 0.8) * 5,
+      color,
+      size: Math.random() * 5 + 2,
+      life: 30 + Math.random() * 20,
+      maxLife: 50,
+    });
+  }
+}
+
+function spawnFloatingText(x, y, text, color, size) {
+  state.floatingTexts.push({
+    x, y: y - 20,
+    text, color, size: size || 18,
+    life: 60, maxLife: 60,
+  });
+}
+
+// ============================================================
+//  TOOLS
+// ============================================================
+function selectTool(tool) {
+  state.currentTool = tool;
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tool-${tool}`)?.classList.add('active');
+}
+
+// ============================================================
+//  SHOP
+// ============================================================
+function openShop() {
+  document.getElementById('shop-modal').classList.add('open');
+}
+function closeShop() {
+  document.getElementById('shop-modal').classList.remove('open');
+}
+
+function buyItem(item) {
+  if (item === 'seed') {
+    if (state.gold >= 20) {
+      state.gold -= 20;
+      state.seed += 5;
+      showToast('🌱 购买了 5 颗种子！');
+      updateHUD();
+    } else showToast('❌ 金币不足！需要 20 金币。');
+  } else if (item === 'axe-upgrade') {
+    if (state.gold >= 50 && state.wood >= 10) {
+      state.gold -= 50; state.wood -= 10;
+      state.axeLevel++;
+      showToast(`🪓 斧头升级到 Lv.${state.axeLevel}！`);
+      updateHUD();
+    } else showToast('❌ 需要 50 金币 + 10 木材！');
+  } else if (item === 'pick-upgrade') {
+    if (state.gold >= 50 && state.stone >= 10) {
+      state.gold -= 50; state.stone -= 10;
+      state.pickLevel++;
+      showToast(`⛏️ 镐子升级到 Lv.${state.pickLevel}！`);
+      updateHUD();
+    } else showToast('❌ 需要 50 金币 + 10 石头！');
+  }
+}
+
+function sellItem(type) {
+  const prices = { wood: 5, stone: 3, gem: 25, crop: 8 };
+  if (state[type] > 0) {
+    state[type]--;
+    state.gold += prices[type];
+    showToast(`💰 出售成功！获得 ${prices[type]} 金币`);
+    updateHUD();
+  } else {
+    showToast(`❌ 没有可出售的${type === 'wood' ? '木材' : type === 'stone' ? '石头' : type === 'gem' ? '宝石' : '作物'}！`);
+  }
+}
+
+// ============================================================
+//  FARM MODAL
+// ============================================================
+function openFarm() {
+  renderFarmGrid();
+  document.getElementById('farm-modal').classList.add('open');
+}
+function closeFarm() {
+  document.getElementById('farm-modal').classList.remove('open');
+}
+
+function renderFarmGrid() {
+  const grid = document.getElementById('farm-grid');
+  const farmPlots = objects.filter(o => o.type === 'farm');
+  grid.innerHTML = '';
+
+  farmPlots.slice(0, 16).forEach((plot, i) => {
+    const cell = document.createElement('div');
+    cell.className = `farm-cell ${plot.state}`;
+
+    const cropEmojis = { wheat:'🌾', carrot:'🥕', corn:'🌽', tomato:'🍅' };
+    const stateLabels = { empty:'空地', planted:'已播种', growing:'生长中', ready:'可收获' };
+
+    if (plot.state === 'empty') cell.innerHTML = `<span>🌱</span><span class="farm-cell-label">空地</span>`;
+    else if (plot.state === 'planted') cell.innerHTML = `<span>🌱</span><span class="farm-cell-label">已播种</span>`;
+    else if (plot.state === 'growing') cell.innerHTML = `<span>${cropEmojis[plot.crop]||'🌱'}</span><span class="farm-cell-label">生长中</span>`;
+    else if (plot.state === 'ready') cell.innerHTML = `<span>${cropEmojis[plot.crop]||'🌾'}</span><span class="farm-cell-label">✨收获</span>`;
+
+    cell.onclick = () => {
+      handleFarmModal(plot);
+      renderFarmGrid();
+    };
+    grid.appendChild(cell);
+  });
+}
+
+function handleFarmModal(plot) {
+  if (plot.state === 'empty') {
+    if (state.seed <= 0) { showToast('❌ 没有种子！'); return; }
+    plot.state = 'planted';
+    plot.crop = state.selectedSeed;
+    plot.water = false;
+    state.seed--;
+    showToast(`🌱 种下了 ${getCropName(plot.crop)}！`);
+    updateHUD();
+
+    plot.timer = 12000;
+    const gi = setInterval(() => {
+      if (plot.state === 'planted' || plot.state === 'growing') {
+        plot.state = 'growing';
+        plot.timer -= 500;
+        if (plot.timer <= 0) {
+          plot.state = 'ready';
+          showToast(`🎉 ${getCropName(plot.crop)} 成熟了！`);
+          clearInterval(gi);
+        }
+      } else clearInterval(gi);
+    }, 500);
+  } else if (plot.state === 'ready') {
+    const gain = 1 + Math.floor(Math.random() * 3);
+    state.crop += gain;
+    addExp(20);
+    showToast(`🌾 收获 ${gain} 个 ${getCropName(plot.crop)}！`);
+    plot.state = 'empty';
+    plot.crop = null;
+    updateHUD();
+  } else if (plot.state === 'growing' || plot.state === 'planted') {
+    showToast('⏳ 还在生长中，耐心等待！');
+  }
+}
+
+function selectSeed(type) {
+  state.selectedSeed = type;
+  document.querySelectorAll('.seed-opt').forEach(e => e.classList.remove('selected'));
+  document.getElementById(`seed-${type}`)?.classList.add('selected');
+}
+
+// ============================================================
+//  WEATHER
+// ============================================================
+const weathers = ['sunny', 'cloudy', 'rain', 'snow'];
+const weatherEmojis = { sunny:'☀️', cloudy:'⛅', rain:'🌧️', snow:'❄️' };
+let weatherIdx = 0;
+
+function changeWeather() {
+  weatherIdx = (weatherIdx + 1) % weathers.length;
+  state.weather = weathers[weatherIdx];
+  document.getElementById('weather-display').textContent = weatherEmojis[state.weather];
+  showToast(`天气变为：${weatherEmojis[state.weather]} ${state.weather === 'sunny' ? '晴天' : state.weather === 'cloudy' ? '多云' : state.weather === 'rain' ? '下雨' : '下雪'}`);
+}
+
+// ============================================================
+//  MINIMAP
+// ============================================================
+let minimapVisible = false;
+function toggleMinimap() {
+  minimapVisible = !minimapVisible;
+  document.getElementById('minimap').style.display = minimapVisible ? 'block' : 'none';
+  if (minimapVisible) renderMinimap();
+}
+
+function renderMinimap() {
+  const mc = document.getElementById('minimap-canvas');
+  const mctx = mc.getContext('2d');
+  const scaleX = mc.width / (MAP_W * TILE);
+  const scaleY = mc.height / (MAP_H * TILE);
+
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const t = map[y][x];
+      mctx.fillStyle = t === 3 ? '#4FC3F7' : t === 4 ? '#d4b483' : t === 5 ? '#8B6914' : t === 6 ? '#FFECB3' : '#5dbb63';
+      mctx.fillRect(x * TILE * scaleX, y * TILE * scaleY, TILE * scaleX + 1, TILE * scaleY + 1);
+    }
+  }
+
+  // Trees
+  mctx.fillStyle = '#388E3C';
+  objects.filter(o => o.type === 'tree' && o.state !== 'dead').forEach(o => {
+    mctx.fillRect(o.x * TILE * scaleX, o.y * TILE * scaleY, 3, 3);
+  });
+
+  // Player
+  const px = (state.camera.x + W/2) * scaleX;
+  const py = (state.camera.y + H/2) * scaleY;
+  mctx.fillStyle = '#FF5252';
+  mctx.beginPath();
+  mctx.arc(px, py, 3, 0, Math.PI*2);
+  mctx.fill();
+
+  if (minimapVisible) setTimeout(renderMinimap, 500);
+}
+
+// ============================================================
+//  HUD UPDATE
+// ============================================================
+function updateHUD() {
+  document.getElementById('hud-gold').textContent = state.gold;
+  document.getElementById('hud-wood').textContent = state.wood;
+  document.getElementById('hud-stone').textContent = state.stone;
+  document.getElementById('hud-gem').textContent = state.gem;
+  document.getElementById('hud-crop').textContent = state.crop;
+
+  document.getElementById('inv-wood').textContent = state.wood;
+  document.getElementById('inv-stone').textContent = state.stone;
+  document.getElementById('inv-gem').textContent = state.gem;
+  document.getElementById('inv-crop').textContent = state.crop;
+  document.getElementById('inv-seed').textContent = state.seed;
+  document.getElementById('inv-gold').textContent = state.gold;
+  document.getElementById('inv-level').textContent = state.level;
+
+  const expPct = (state.exp / state.expNeeded) * 100;
+  document.getElementById('exp-bar').style.width = expPct + '%';
+}
+
+function addExp(amount) {
+  state.exp += amount;
+  if (state.exp >= state.expNeeded) {
+    state.exp -= state.expNeeded;
+    state.level++;
+    state.expNeeded = Math.floor(state.expNeeded * 1.5);
+    showToast(`🎉 升级了！现在是 Lv.${state.level}！`);
+    spawnParticles(W/2, H/2, '#FFD700', 20);
+    spawnParticles(W/2, H/2, '#FF5252', 10);
+  }
+  updateHUD();
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+function showToast(msg) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 2200);
+}
+
+// ============================================================
+//  START GAME
+// ============================================================
+function startGame() {
+  document.getElementById('title-screen').style.transition = 'opacity 0.5s';
+  document.getElementById('title-screen').style.opacity = '0';
+  setTimeout(() => {
+    document.getElementById('title-screen').style.display = 'none';
+    showToast('🌿 欢迎来到森之庄园！WASD 或拖拽移动，点击树木/矿石互动！');
+    setTimeout(() => showToast('💡 提示：先选择工具，再点击对应资源！'), 3000);
+    setTimeout(() => showToast('🌾 点击右侧农场按钮开始种地！'), 6000);
+  }, 500);
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+updateHUD();
+render();
+updateCamera();
+</script>
+</body>
+</html>
